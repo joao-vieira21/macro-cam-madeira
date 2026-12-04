@@ -1,79 +1,54 @@
-# Macro Cam: identificação de espécie de madeira
+# Macro Cam
 
 Hardware para identificação e classificação de espécies de madeira utilizando visão computacional.
 
-Pistola com câmera macro (ESP32-S3 CAM + OV5640, tela TFT ILI9341, LEDs brancos) que fotografa o topo da madeira e identifica a espécie com um modelo de ML (MobileNetV3, PyTorch) rodando no notebook.
+Uma pistola com câmera macro fotografa o topo da peça e um modelo de ML (MobileNetV3) rodando no notebook mostra a espécie na tela da pistola.
 
+## Hardware
+
+- Freenove ESP32-S3 CAM (N16R8) com OV5640
+- Tela TFT ILI9341 2.8"
+- 8 LEDs brancos acionados por um BC337
+- 3 baterias 18650, carregador TP4056 e elevador MT3608 (5 V)
+
+![Esquemático](docs/esquematico.png)
+
+[Esquemático em PDF](docs/esquematico.pdf)
+
+Na montagem final o gatilho ficou no GPIO39 e os LEDs no GPIO40 (o esquemático ainda mostra 38 e 39). O botão MODE não é usado.
 
 ## Como funciona
 
-- O ESP cria o Wi-Fi **MacroCam** (senha `macrocam123`) e fica em `192.168.4.1`.
-- O notebook entra nesse Wi-Fi e roda **um** dos servidores:
-  - `servidor_treino.py` (porta 8001): **coleta**. Toda foto vai pra `fotos/dataset/<especie>/`.
-  - `servidor_inspecao.py` (porta 8000): **identifica** com o `modelo.pt` e devolve a espécie pra tela.
-- A pistola **não tem modo**. Ela só tira foto e manda pro servidor que estiver ligado. O servidor avisa o ESP a cada 3 s quem ele é (`/registrar?papel=treino|inspecao`), então o ESP descobre o IP e o papel sozinho.
-- Deixe só um servidor rodando por vez. Se os dois estiverem ligados, a tela mostra **2 SERVIDORES** e não tira foto.
+O ESP cria o Wi-Fi `MacroCam` (senha `macrocam123`). O notebook entra nele e roda um dos servidores:
 
-Gatilho: aperto = 1 foto. No treino, **segurar = 1 foto por segundo** (vá deslizando a pistola pela peça).
-LEDs: acendem no aperto e apagam depois de 20 s sem uso.
+- `servidor_treino.py` (porta 8001) salva as fotos em `fotos/dataset/<especie>/`
+- `servidor_inspecao.py` (porta 8000) passa a foto pelo modelo e devolve a espécie pra tela
 
-## Passo a passo
+A pistola manda a foto pro servidor que estiver ligado, então rode só um por vez.
 
-Todos os arquivos de `servidor/` ficam juntos na mesma pasta do notebook (ex.: `C:\projetocam`).
+## Uso
 
-**Uma vez só, com o notebook na internet:**
 ```
+cd servidor
 pip install -r requirements.txt
+
+python servidor_treino.py Ipe    # coleta: aperta = 1 foto, segura = 1 foto/s
+python treinar.py                # gera o modelo.pt
+python servidor_inspecao.py      # identifica
 ```
 
-**1. Coletar o dataset** (notebook no Wi-Fi MacroCam)
-```
-python servidor_treino.py Ipe
-```
-- Aperte ou segure o gatilho. A página http://localhost:8001 mostra a última foto (bom pra conferir o foco), a contagem por espécie e tem **Apagar última foto**.
-- Pra trocar de espécie: digite na página e clique em **Coletar esta espécie** (ou feche e rode de novo com outro nome).
-- Mire em 50+ fotos por espécie, de 3 ou 4 peças diferentes.
+As páginas http://localhost:8001 e http://localhost:8000 mostram a última foto e o resultado. Vale juntar umas 50 fotos por espécie, de peças diferentes. Na primeira vez o treino precisa de internet pra baixar a rede pré-treinada.
 
-**2. Treinar** (notebook na internet na 1ª vez, pra baixar a rede pré-treinada)
-```
-python treinar.py
-```
-Gera `modelo.pt` e mostra o acerto e a matriz de confusão.
+## Firmware
 
-**3. Inspecionar** (feche o servidor de treino, volte pro Wi-Fi MacroCam)
-```
-python servidor_inspecao.py
-```
-- Aperte o gatilho: a espécie e a % aparecem na tela (verde = confiante, amarelo = incerto, com a 2ª opção).
-- A página http://localhost:8000 mostra a foto e o top 3, bom pra deixar aberta na apresentação.
+Arduino IDE com a placa ESP32S3 Dev Module, PSRAM OPI, Flash 16MB e partição Huge APP. Bibliotecas: Adafruit ILI9341 e ArduinoJson 7.
 
-## Monitor Serial (115200)
+O Monitor Serial (115200) mostra o que está acontecendo. Comandos: `f` tira foto, `s` mostra o status e `l` liga/desliga os LEDs.
 
-O firmware escreve tudo que acontece, com etiquetas: `[WIFI]`, `[REDE]`, `[GATILHO]`, `[LED]`, `[FOTO]`, `[ENVIO]`, `[TELA]`, e um `[STATUS]` a cada 15 s.
-
-Comandos (digite no campo do Monitor Serial e dê Enter):
-- `f`: tira uma foto sem precisar do gatilho
-- `s`: status completo (servidores, Wi-Fi, gatilho, LEDs)
-- `l`: liga/desliga os LEDs (teste do circuito)
-
-Se o Monitor Serial ficar vazio: confira **USB CDC On Boot** (Enabled na USB nativa, Disabled na porta UART/COM).
-
-## Arquivos
-
-| Arquivo | O que faz |
-|---|---|
-| `firmware/macro_cam/macro_cam.ino` | Firmware da pistola (Wi-Fi, câmera, gatilho, LEDs, tela, log no Serial) |
-| `firmware/teste_gatilho_leds/teste_gatilho_leds.ino` | Teste só do gatilho e dos LEDs (diagnóstico) |
-| `servidor/servidor_treino.py` | Servidor de coleta (porta 8001) |
-| `servidor/servidor_inspecao.py` | Servidor de identificação (porta 8000) |
-| `servidor/comum.py` | Código usado pelos dois servidores |
-| `servidor/treinar.py` | Treina o modelo com `fotos/dataset/<especie>/` |
-| `servidor/modelo_madeira.py` | Rede (MobileNetV3) e pré-processamento, usado pelo treino e pela inspeção |
+`firmware/teste_gatilho_leds` testa só o gatilho e os LEDs.
 
 ## Problemas comuns
 
-- **Tela "PC nao respondeu (firewall?)"**: quando o Windows perguntar, permita o Python em rede privada **e** pública. Ou libere as portas 8000 e 8001 no firewall.
-- **Tela "SEM PC"**: o notebook não está no Wi-Fi MacroCam ou nenhum servidor está rodando. O `[STATUS]` no Serial mostra quantos aparelhos estão no Wi-Fi.
-- **Treino diz que não baixou os pesos pré-treinados**: o notebook estava no Wi-Fi do ESP. Conecte na internet e rode de novo.
-- **Erro de "DataLoader"/"workers" no Windows**: `python treinar.py --workers 0`.
-- **Não grava o firmware**: segure BOOT, aperte e solte RST, solte BOOT e clique em Upload. Feche o Monitor Serial antes.
+- Tela "PC nao respondeu": libere o Python no firewall do Windows (rede privada e pública).
+- Tela "SEM PC": o notebook não está no Wi-Fi MacroCam ou nenhum servidor está rodando.
+- Erro de DataLoader no Windows: `python treinar.py --workers 0`.
