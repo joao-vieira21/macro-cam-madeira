@@ -1,13 +1,3 @@
-"""
-Rede e pré-processamento usados tanto no treino quanto na inspeção.
-Os dois precisam tratar a foto do mesmo jeito, por isso ficam aqui.
-
-A foto (1600x1200) é reduzida pra 448 px no lado menor e a rede vê recortes
-de 224x224. No treino os recortes são aleatórios, com giros e espelhos (a
-madeira não tem lado certo). Na inspeção é a média de recortes em grade.
-Rede: MobileNetV3-Large pré-treinada no ImageNet.
-"""
-
 from pathlib import Path
 
 import torch
@@ -18,8 +8,8 @@ import torchvision.transforms.functional as TF
 
 LADO_MENOR = 448
 RECORTE = 224
-GRADE = (3, 2)     # recortes na inspeção (colunas x linhas)
-MEDIA = [0.485, 0.456, 0.406]  # ImageNet
+GRADE = (3, 2)
+MEDIA = [0.485, 0.456, 0.406]
 DESVIO = [0.229, 0.224, 0.225]
 
 
@@ -43,7 +33,7 @@ def criar_rede(num_classes: int, pretreinada: bool = True) -> nn.Module:
 
 def abrir_reduzida(caminho) -> Image.Image:
     img = Image.open(caminho)
-    img.draft("RGB", (LADO_MENOR * 2, LADO_MENOR * 2))  # decodifica o JPEG já reduzido
+    img.draft("RGB", (LADO_MENOR * 2, LADO_MENOR * 2))
     return TF.resize(img.convert("RGB"), LADO_MENOR, antialias=True)
 
 
@@ -87,7 +77,6 @@ class Identificador:
 
     @torch.no_grad()
     def __call__(self, caminho_jpg) -> list:
-        """[(classe, prob), ...] da mais provável pra menos."""
         lote = recortes_em_grade(abrir_reduzida(caminho_jpg))
         probs = torch.softmax(self.rede(lote), dim=1).mean(dim=0)
         ordem = torch.argsort(probs, descending=True)

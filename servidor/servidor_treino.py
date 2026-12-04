@@ -1,13 +1,3 @@
-"""
-Servidor de treino da Macro Cam: salva as fotos em fotos/dataset/<especie>/.
-
-    python servidor_treino.py Ipe      (ou sem nome e escolhe na página)
-
-Página: http://localhost:8001
-Deixe só este servidor ligado. Segurando o gatilho, 1 foto por segundo.
-Depois de coletar: python treinar.py
-"""
-
 import sys
 import threading
 from contextlib import asynccontextmanager
@@ -27,7 +17,7 @@ ARQ_LOG = PASTA_FOTOS / "log_treino.csv"
 
 estado = {
     "especie": " ".join(sys.argv[1:]).strip(),
-    "contador": 0,            # a página recarrega a foto quando muda
+    "contador": 0,
     "ultima_foto": None,
     "ultimo_resultado": None,
 }

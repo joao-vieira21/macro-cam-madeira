@@ -1,16 +1,3 @@
-"""
-Treina o modelo com as fotos de fotos/dataset/<especie>/ e gera modelo.pt.
-
-    python treinar.py
-    python treinar.py --epocas 25
-    python treinar.py --workers 0     # se o Windows reclamar do DataLoader
-
-Na primeira vez o notebook precisa de internet pra baixar a rede pré-treinada.
-Use fotos de várias peças por espécie (30 no mínimo, 80+ é melhor). Como fotos
-da mesma peça podem cair no treino e na validação, o acerto real tende a ser
-um pouco menor que o mostrado.
-"""
-
 import argparse
 import random
 import time
@@ -30,7 +17,6 @@ MIN_FOTOS = 5
 
 
 class FotosMadeira(Dataset):
-    """Cada foto entra `repeticoes` vezes por época, com recortes diferentes."""
 
     def __init__(self, itens, repeticoes=4):
         self.itens = itens
@@ -64,7 +50,6 @@ def montar_listas(validacao: float, semente: int):
 
 @torch.no_grad()
 def avaliar(rede, itens, n_classes, dispositivo):
-    """Mesmo cálculo do servidor de inspeção: média dos recortes em grade."""
     rede.eval()
     confusao = torch.zeros(n_classes, n_classes, dtype=torch.long)
     for caminho, classe in itens:

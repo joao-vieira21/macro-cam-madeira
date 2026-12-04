@@ -1,11 +1,4 @@
-/*
- * Teste do gatilho e dos LEDs (sem câmera, tela ou Wi-Fi).
- * Monitor Serial em 115200.
- *
- * Os LEDs piscam a cada 2 s. Se ficarem acesos direto, o problema é no
- * circuito do LED. O Serial mostra o gatilho e o BOOT quando mudam: parado
- * deve aparecer "solto (HIGH)".
- */
+// teste do gatilho e dos LEDs
 
 #define PINO_GATILHO 39
 #define PINO_LEDS    40

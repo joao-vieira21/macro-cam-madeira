@@ -1,15 +1,3 @@
-"""
-Servidor de inspeção da Macro Cam: passa a foto pelo modelo.pt e devolve a
-espécie pra tela da pistola. Fotos em fotos/inspecao/, resultados em
-fotos/log_inspecao.csv.
-
-    python servidor_inspecao.py
-
-Página: http://localhost:8000
-Deixe só este servidor ligado. Se treinar de novo, o modelo novo é carregado
-na próxima foto.
-"""
-
 import threading
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -27,7 +15,7 @@ PORTA = 8000
 PASTA_INSPECAO = PASTA_FOTOS / "inspecao"
 ARQ_LOG = PASTA_FOTOS / "log_inspecao.csv"
 ARQ_MODELO = RAIZ / "modelo.pt"
-LIMIAR_CONFIANCA = 0.70  # abaixo disso aparece "incerto", em amarelo
+LIMIAR_CONFIANCA = 0.70
 
 
 _modelo = {"ident": None, "mtime": None}
@@ -35,13 +23,12 @@ _trava_modelo = threading.Lock()
 
 
 def carregar_modelo():
-    """Carrega o modelo.pt (de novo, se o arquivo mudou). None se não existe."""
     if not ARQ_MODELO.exists():
         return None
     mtime = ARQ_MODELO.stat().st_mtime
     with _trava_modelo:
         if _modelo["mtime"] != mtime:
-            from modelo_madeira import Identificador  # torch só é importado aqui
+            from modelo_madeira import Identificador
             _modelo["ident"] = Identificador(ARQ_MODELO)
             _modelo["mtime"] = mtime
             ident = _modelo["ident"]
@@ -51,7 +38,6 @@ def carregar_modelo():
 
 
 def identificar(caminho_jpg: Path):
-    """[(especie, confianca), ...] da mais provável pra menos, ou None sem modelo."""
     ident = carregar_modelo()
     if ident is None:
         return None

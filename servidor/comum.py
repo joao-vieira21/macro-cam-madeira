@@ -1,7 +1,3 @@
-"""
-Código comum aos dois servidores da Macro Cam (treino e inspeção).
-"""
-
 import csv
 import re
 import threading
@@ -22,14 +18,11 @@ def sem_acento(txt: str) -> str:
 
 
 def nome_pasta(rotulo: str) -> str:
-    """'Ipê roxo' -> 'Ipe_roxo' (pasta segura pra Windows/PyTorch)."""
     s = re.sub(r"[^A-Za-z0-9 _-]+", "", sem_acento(rotulo)).strip()
     return re.sub(r"\s+", "_", s) or "sem_nome"
 
 
 def resposta_tela(ok: bool, titulo: str, detalhe: str, cor: str, **extra):
-    """JSON que o ESP mostra na tela. Sem acento (a fonte do TFT não tem).
-    cor: verde | amarelo | vermelho | azul | branco"""
     return {"ok": ok, "titulo": sem_acento(titulo), "detalhe": sem_acento(detalhe), "cor": cor, **extra}
 
 
@@ -54,7 +47,6 @@ def classes_do_dataset():
 def registrar_log(arquivo: Path, linha: dict):
     arquivo.parent.mkdir(parents=True, exist_ok=True)
     novo = not arquivo.exists()
-    # BOM só na criação, pro Excel abrir os acentos
     with arquivo.open("a", newline="", encoding="utf-8-sig" if novo else "utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(linha.keys()), delimiter=";")
         if novo:
@@ -63,7 +55,6 @@ def registrar_log(arquivo: Path, linha: dict):
 
 
 class AnuncioESP:
-    """Avisa o ESP a cada 3 s que este PC é o servidor de <papel> (treino ou inspecao)."""
 
     def __init__(self, papel: str, porta: int, extras=None):
         self.papel = papel
@@ -79,7 +70,7 @@ class AnuncioESP:
             try:
                 self._uma_vez()
             except Exception:
-                pass  # o próximo aviso normal resolve
+                pass
         threading.Thread(target=tentar, daemon=True).start()
 
     def _url(self):
@@ -88,7 +79,6 @@ class AnuncioESP:
         return f"http://{ESP_ENDERECO}/registrar?{urllib.parse.urlencode(params)}"
 
     def _uma_vez(self):
-        # sem proxy: o Windows às vezes tenta mandar 192.168.4.1 pro proxy do sistema
         cliente = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with cliente.open(self._url(), timeout=2) as r:
             r.read()
@@ -104,7 +94,6 @@ class AnuncioESP:
                     print(f"--> ESP encontrado em {ESP_ENDERECO}: conectado!")
             except Exception:
                 falhas += 1
-                # enquanto envia uma foto o ESP não responde, então tolera algumas falhas
                 if falhas == 4:
                     print(f"--> ESP nao encontrado em {ESP_ENDERECO}. "
                           f"O notebook esta no Wi-Fi 'MacroCam'? O ESP esta ligado?")

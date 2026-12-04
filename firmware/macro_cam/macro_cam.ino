@@ -1,19 +1,5 @@
-/*
- * Macro Cam - identificação de espécie de madeira
- * ESP32-S3 CAM (Freenove N16R8) + OV5640 + TFT ILI9341 2.8" + LEDs
- *
- * O ESP cria o Wi-Fi "MacroCam". O notebook entra nele e roda um dos
- * servidores (servidor_treino.py ou servidor_inspecao.py), que se apresenta
- * ao ESP a cada 3 s. O gatilho tira a foto e manda pro servidor que estiver
- * ligado; a resposta aparece na tela. Com o servidor de treino, segurar o
- * gatilho tira 1 foto por segundo.
- *
- * Monitor Serial 115200. Comandos: f = foto, s = status, l = liga/desliga LEDs
- *
- * Bibliotecas: Adafruit ILI9341 (com GFX e BusIO) e ArduinoJson 7.x
- * Placa: ESP32S3 Dev Module, PSRAM OPI, Flash 16MB, Huge APP (3MB No OTA).
- * USB CDC On Boot: Enabled na USB nativa, Disabled na porta UART/COM.
- */
+// Macro Cam - ESP32-S3 CAM + OV5640 + TFT ILI9341
+// Placa: ESP32S3 Dev Module, PSRAM OPI, Huge APP
 
 #include <WiFi.h>
 #include <WebServer.h>
@@ -24,31 +10,26 @@
 #include <ArduinoJson.h>
 #include "esp_camera.h"
 
-// ---------------- Rede ----------------
 const char* AP_NOME     = "MacroCam";
 const char* AP_SENHA    = "macrocam123";
 const char* ID_APARELHO = "macrocam-01";
 
-// ---------------- Pinos ----------------
 #define TFT_SCK      47
 #define TFT_MOSI     21
 #define TFT_MISO     -1
 #define TFT_CS        2
 #define TFT_DC        1
 #define TFT_RST      42
-#define TFT_BL       -1    // backlight ligado direto no 3V3
-#define TFT_ROTACAO   2    // em pé; 0 gira 180 graus, 1 ou 3 deita
+#define TFT_BL       -1
+#define TFT_ROTACAO   2
 
-// Botão entre o pino e o GND (pull-up interno).
-// 38/39/40 são do slot SD: não usar cartão SD na placa.
 #define PINO_GATILHO 39
 const bool USAR_BOOT_COMO_GATILHO = true;
 
-#define PINO_LEDS    40    // base do BC337 via 330R
+#define PINO_LEDS    40
 const bool LEDS_ATIVO_ALTO = true;
-#define LEDS_APAGAR_APOS_MS 20000   // 0 = sempre acesos
+#define LEDS_APAGAR_APOS_MS 20000
 
-// Pinagem da câmera da Freenove ESP32-S3 CAM
 #define CAM_PWDN     -1
 #define CAM_RESET    -1
 #define CAM_XCLK     15
@@ -66,17 +47,16 @@ const bool LEDS_ATIVO_ALTO = true;
 #define CAM_HREF      7
 #define CAM_PCLK     13
 
-// ---------------- Foto ----------------
-#define RESOLUCAO        FRAMESIZE_UXGA  // 1600x1200
-#define QUALIDADE_JPEG   10              // menor = melhor; abaixo de ~8 pode estourar o buffer
+#define RESOLUCAO        FRAMESIZE_UXGA
+#define QUALIDADE_JPEG   10
 #define FRAMES_DESCARTE  2
 
-// Treino e inspeção precisam usar o mesmo ajuste. Mudou aqui, refaça o dataset.
-#define CAM_XCLK_HZ      10000000  // 10 MHz dá menos listras que 20 MHz
-#define CAM_CONTRASTE    1         // -2..2
-#define CAM_NITIDEZ      1         // -3..3
-#define CAM_SATURACAO    0         // -2..2
-#define CAM_BRANCO       1         // 0 = automático, 1 = sol (fixo)
+// mesmo ajuste no treino e na inspecao
+#define CAM_XCLK_HZ      10000000
+#define CAM_CONTRASTE    1
+#define CAM_NITIDEZ      1
+#define CAM_SATURACAO    0
+#define CAM_BRANCO       1
 #define ESPERA_LEDS_MS   800
 #define INTERVALO_RAJADA_MS 1000
 #define VALIDADE_REGISTRO_MS 10000
@@ -91,7 +71,7 @@ bool precisaRedesenhar = false;
 uint32_t fotosEnviadas = 0;
 bool pedidoFotoSerial = false;
 
-String baseTreino = "";          // ex: "http://192.168.4.2:8001"
+String baseTreino = "";
 String baseInspecao = "";
 uint32_t contatoTreino = 0;
 uint32_t contatoInspecao = 0;
@@ -108,7 +88,6 @@ struct Resposta {
   uint16_t cor;
 };
 
-// ---------------- LEDs ----------------
 bool ledsAcesos = false;
 uint32_t ledsAcesosEm = 0;
 uint32_t ultimoUsoLeds = 0;
@@ -135,8 +114,6 @@ void ledsVerificarInatividade() {
   }
 }
 
-// ---------------- Tela ----------------
-// A fonte do TFT não tem acento
 String soAscii(const String& s) {
   String out;
   for (size_t i = 0; i < s.length(); i++) {
@@ -159,7 +136,6 @@ void textoCentralizado(const String& txt, int16_t y, uint8_t tamanho, uint16_t c
   tft.print(txt);
 }
 
-// Maior tamanho que couber numa linha; senão quebra. Retorna o y seguinte.
 int16_t textoAjustado(String txt, int16_t y, uint16_t cor, uint8_t tamMax) {
   for (uint8_t tam = tamMax; tam >= 2; tam--) {
     int porLinha = tft.width() / (6 * tam);
@@ -271,7 +247,6 @@ void telaPronto() {
   naTelaPronto = true;
 }
 
-// ---------------- Rede ----------------
 void handleRegistrar() {
   String papel = web.hasArg("papel") ? web.arg("papel") : String("inspecao");
   String porta = web.hasArg("porta") ? web.arg("porta") : String("8000");
@@ -399,7 +374,6 @@ Resposta chamarServidor(bool treino, const String& rota, uint8_t* dados, size_t 
   return r;
 }
 
-// ---------------- Câmera ----------------
 bool iniciarCamera() {
   camera_config_t c = {};
   c.ledc_channel = LEDC_CHANNEL_0;
@@ -453,14 +427,10 @@ bool iniciarCamera() {
                 CAM_XCLK_HZ / 1000000, QUALIDADE_JPEG, CAM_CONTRASTE, CAM_NITIDEZ, CAM_SATURACAO,
                 CAM_BRANCO == 0 ? "automatico" : "fixo (sol)");
 
-  // Imagem espelhada ou de ponta-cabeça:
-  // s->set_vflip(s, 1);
-  // s->set_hmirror(s, 1);
   return true;
 }
 
 camera_fb_t* tirarFoto() {
-  // LEDs recém-acesos: dá tempo da exposição ajustar
   ledsUsar();
   uint32_t acesos = millis() - ledsAcesosEm;
   if (acesos < ESPERA_LEDS_MS) {
@@ -477,14 +447,12 @@ camera_fb_t* tirarFoto() {
   return fb;
 }
 
-// ---------------- Gatilho ----------------
 bool gatilhoSegurado() {
   bool l = (digitalRead(PINO_GATILHO) == LOW);
   if (USAR_BOOT_COMO_GATILHO) l = l || (digitalRead(0) == LOW);
   return l;
 }
 
-// true só no instante do aperto (debounce de 40 ms)
 bool gatilhoApertado() {
   static bool primeiraVez     = true;
   static bool estadoEstavel   = false;
@@ -493,7 +461,6 @@ bool gatilhoApertado() {
 
   bool leitura = gatilhoSegurado();
   if (primeiraVez) {
-    // ligou com o gatilho apertado: só conta depois de soltar
     primeiraVez = false;
     estadoEstavel = leituraAnterior = leitura;
     return false;
@@ -510,8 +477,6 @@ bool gatilhoApertado() {
   return false;
 }
 
-// ---------------- Captura ----------------
-// Retorna true se a foto foi pro treino (segurando o gatilho, continua tirando)
 bool cicloDeCaptura(bool emRajada) {
   if (!cameraOk) {
     Serial.println("[FOTO] cancelada: a camera nao iniciou (veja [CAMERA] no inicio)");
@@ -556,7 +521,6 @@ bool cicloDeCaptura(bool emRajada) {
   return rajada;
 }
 
-// ---------------- Serial ----------------
 void imprimirStatus(bool completo) {
   const char* servidor = (okTreino && okInspecao) ? "OS DOIS (feche um!)"
                        : okTreino ? "TREINO" : okInspecao ? "INSPECAO" : "nenhum";
@@ -596,7 +560,6 @@ void lerComandoSerial() {
 }
 
 void setup() {
-  // LEDs antes de tudo: o pino pode ter pull-up na placa e acender sozinho
   pinMode(PINO_LEDS, OUTPUT);
   leds(LEDS_APAGAR_APOS_MS == 0);
 
