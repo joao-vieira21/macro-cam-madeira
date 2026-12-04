@@ -1,0 +1,11 @@
+# ambiente Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# dados gerados pelos servidores e pelo treino
+servidor/fotos/
+fotos/
+modelo.pt
+*.pt
