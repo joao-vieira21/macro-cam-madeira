@@ -144,7 +144,7 @@ PAGINA_HTML = """<!DOCTYPE html>
   <span id="esp" class="badge esp-off">ESP ...</span>
 </header>
 <main>
-  <section class="foto" id="foto"><span class="vazio">Aperte ou segure o gatilho da pistola</span></section>
+  <section class="foto" id="foto"><span class="vazio">Aperte ou segure o gatilho da lanterna</span></section>
   <aside>
     <div class="card">
       <h2>Coletando</h2>
@@ -158,7 +158,7 @@ PAGINA_HTML = """<!DOCTYPE html>
              onkeydown="if (event.key === 'Enter') trocar()">
       <datalist id="lista-classes"></datalist>
       <div class="botoes"><button onclick="trocar()">Coletar esta espécie</button></div>
-      <div class="dica">Fotografe peças diferentes e vá deslizando a pistola pela peça.</div>
+      <div class="dica">Fotografe peças diferentes e vá deslizando a lanterna pela peça.</div>
     </div>
     <div class="card">
       <h2>Dataset</h2>
@@ -198,7 +198,7 @@ async function atualizar() {
         document.getElementById('ultimo').textContent = 'Foto ' + u.total + ' de ' + u.especie;
         document.getElementById('meta').textContent = u.hora + ' · ' + u.kb + ' KB · ' + u.arquivo;
       } else {
-        foto.innerHTML = '<span class="vazio">Aperte ou segure o gatilho da pistola</span>';
+        foto.innerHTML = '<span class="vazio">Aperte ou segure o gatilho da lanterna</span>';
         document.getElementById('ultimo').textContent = '';
         document.getElementById('meta').textContent = '';
       }

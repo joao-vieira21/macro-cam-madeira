@@ -2,7 +2,7 @@
 
 Hardware para identificação e classificação de espécies de madeira utilizando visão computacional.
 
-Uma pistola com câmera macro fotografa o topo da peça e um modelo de ML (MobileNetV3) rodando no notebook mostra a espécie na tela da pistola.
+Uma lanterna com câmera macro fotografa o topo da peça e um modelo de ML (MobileNetV3) rodando no notebook mostra a espécie na tela da lanterna.
 
 ## Hardware
 
@@ -15,8 +15,6 @@ Uma pistola com câmera macro fotografa o topo da peça e um modelo de ML (Mobil
 
 [Esquemático em PDF](docs/esquematico.pdf)
 
-Na montagem final o gatilho ficou no GPIO39 e os LEDs no GPIO40 (o esquemático ainda mostra 38 e 39). O botão MODE não é usado.
-
 ## Como funciona
 
 O ESP cria o Wi-Fi `MacroCam` (senha `macrocam123`). O notebook entra nele e roda um dos servidores:
@@ -24,7 +22,7 @@ O ESP cria o Wi-Fi `MacroCam` (senha `macrocam123`). O notebook entra nele e rod
 - `servidor_treino.py` (porta 8001) salva as fotos em `fotos/dataset/<especie>/`
 - `servidor_inspecao.py` (porta 8000) passa a foto pelo modelo e devolve a espécie pra tela
 
-A pistola manda a foto pro servidor que estiver ligado, então rode só um por vez.
+A lanterna manda a foto pro servidor que estiver ligado, então rode só um por vez.
 
 ## Uso
 

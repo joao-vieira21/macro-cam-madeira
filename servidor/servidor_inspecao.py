@@ -156,7 +156,7 @@ PAGINA_HTML = """<!DOCTYPE html>
   <span id="esp" class="badge esp-off">ESP ...</span>
 </header>
 <main>
-  <section class="foto" id="foto"><span class="vazio">Aperte o gatilho da pistola</span></section>
+  <section class="foto" id="foto"><span class="vazio">Aperte o gatilho da lanterna</span></section>
   <aside>
     <div class="card">
       <h2>Resultado</h2>
